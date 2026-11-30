@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Jadiin",
+    "slug": "jadiin",
+    "scheme": "jadiin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F1F2FB",
+    "primaryColor": "#4B3BE6",
+    "ios": {
+      "bundleIdentifier": "app.jadiin",
+      "supportsTablet": false,
+      "associatedDomains": ["applinks:jadiin.app"],
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["whatsapp"]
+      }
+    },
+    "android": {
+      "package": "app.jadiin",
+      "adaptiveIcon": {
+        "backgroundColor": "#4B3BE6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "jadiin.app", "pathPrefix": "/a/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Jadiin — isi jam kosongmu",
+      "shortName": "Jadiin",
+      "themeColor": "#4B3BE6",
+      "backgroundColor": "#F1F2FB",
+      "lang": "id"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#4B3BE6" }
+      ],
+      [
+        "expo-notifications",
+        { "color": "#4B3BE6", "defaultChannel": "pengingat" }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": { "projectId": "" }
+    }
+  }
+}
