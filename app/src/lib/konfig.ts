@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 const env = process.env;
 
 /** Halaman tautan untuk peserta tanpa aplikasi — di-host gratis di GitHub Pages. */
-export const WEB_URL = (env.EXPO_PUBLIC_WEB_URL || 'https://hlwone999-cmd.github.io/liburan').replace(/\/$/, '');
+export const WEB_URL = (env.EXPO_PUBLIC_WEB_URL || 'https://jadikan.biz.id').replace(/\/$/, '');
 /** APK terbaru hasil GitHub Actions. */
 export const APK_URL = env.EXPO_PUBLIC_APK_URL || 'https://github.com/hlwone999-cmd/liburan/releases/download/apk-terbaru/jadiin.apk';
 

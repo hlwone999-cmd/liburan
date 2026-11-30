@@ -10,7 +10,7 @@ lalu membuat **kartu undangan 1080×1350** siap dibagikan.
 
 - **Android (APK):** [Releases → apk-terbaru → `jadiin.apk`](https://github.com/hlwone999-cmd/liburan/releases/tag/apk-terbaru)
   (dibangun otomatis oleh GitHub Actions). Di HP: buka tautannya, unduh, izinkan "pasang dari sumber tidak dikenal".
-- **Tanpa pasang (browser):** https://hlwone999-cmd.github.io/liburan — dipakai juga sebagai tautan undangan.
+- **Tanpa pasang (browser):** https://jadikan.biz.id — dipakai juga sebagai tautan undangan.
 
 ## Kenapa bisa gratis tanpa server/VPS?
 
@@ -52,8 +52,9 @@ cd ../shared && npm install && npm test
 
 ## Catatan & batasan
 
-- **GitHub Pages** hanya terbit dari branch `main`. Aktifkan sekali di Settings → Pages → Source: **GitHub Actions**
-  bila workflow tidak bisa mengaktifkannya sendiri.
+- Halaman tautan diterbitkan ke branch `gh-pages` dengan domain sendiri **jadikan.biz.id**. DNS domain:
+  `A @` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; `CNAME www` → `hlwone999-cmd.github.io`.
+  Lalu di Settings → Pages centang **Enforce HTTPS**.
 - Relay publik dikelola komunitas; Jadiin memakai 6 relay sekaligus dan cadangan lokal, tapi tidak ada jaminan
   ketersediaan seperti server berbayar. Daftar relay bisa diganti lewat `EXPO_PUBLIC_RELAYS`.
 - Kode acara 6 huruf adalah "kunci rumah": siapa pun yang tahu kode bisa melihat dan ikut mengisi acara itu.

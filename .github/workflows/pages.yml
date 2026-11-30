@@ -1,7 +1,7 @@
 name: Halaman tautan (GitHub Pages)
 
 # Membangun halaman web untuk peserta yang ikut tanpa pasang aplikasi, lalu
-# menerbitkannya ke branch `gh-pages` → https://<pemilik>.github.io/<repo>/
+# menerbitkannya ke branch `gh-pages` → https://jadikan.biz.id
 on:
   push:
     paths:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://jadikan.biz.id' }}
       EXPO_PUBLIC_APK_URL: ${{ format('https://github.com/{0}/releases/download/apk-terbaru/jadiin.apk', github.repository) }}
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +40,8 @@ jobs:
           # Rute seperti /a/kopi3k dilayani lewat 404.html (aplikasi satu halaman).
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
+          # Domain sendiri untuk GitHub Pages (atur DNS: A @ → IP GitHub Pages, CNAME www → <pemilik>.github.io)
+          echo "${EXPO_PUBLIC_WEB_URL#https://}" > dist/CNAME
 
       - name: Terbitkan ke branch gh-pages
         working-directory: app/dist
