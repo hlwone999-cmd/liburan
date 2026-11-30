@@ -1,0 +1,95 @@
+name: Build APK Android
+
+# Membangun aplikasi Jadiin (.apk) yang bisa langsung dipasang di HP Android.
+# Hasil: (1) artifact "jadiin-android" di halaman run, (2) rilis "apk-terbaru" di tab Releases.
+on:
+  push:
+    paths:
+      - 'app/**'
+      - 'shared/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Alamat server API (Cloudflare Worker). Atur di Settings → Secrets and variables → Actions → Variables.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://jadiin.app' }}
+      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || vars.EXPO_PUBLIC_API_URL || 'https://jadiin.app' }}
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Pasang dependensi
+        working-directory: app
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: app
+        run: npx tsc --noEmit
+
+      - name: Atur nomor versi
+        working-directory: app
+        run: |
+          node -e '
+            const fs = require("fs");
+            const c = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            c.expo.android.versionCode = Number(process.env.GITHUB_RUN_NUMBER);
+            fs.writeFileSync("app.json", JSON.stringify(c, null, 2));
+          '
+
+      - name: Buat proyek Android (expo prebuild)
+        working-directory: app
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build APK release
+        working-directory: app/android
+        # Ditandatangani dengan keystore debug bawaan template Expo: bisa dipasang langsung,
+        # tapi bukan untuk Play Store (pakai `eas build` untuk itu).
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Kumpulkan APK
+        run: |
+          mkdir -p keluaran
+          cp app/android/app/build/outputs/apk/release/app-release.apk keluaran/jadiin.apk
+          ls -la keluaran
+
+      - name: Unggah artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jadiin-android
+          path: keluaran/jadiin.apk
+          retention-days: 30
+
+      - name: Terbitkan ke Releases (apk-terbaru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-terbaru --yes --cleanup-tag || true
+          gh release create apk-terbaru keluaran/jadiin.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Jadiin APK terbaru (build #$GITHUB_RUN_NUMBER)" \
+            --notes "APK Android dari commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Unduh jadiin.apk di HP, lalu izinkan pemasangan dari sumber tidak dikenal. Server API: ${EXPO_PUBLIC_API_URL}"
