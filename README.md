@@ -1,3 +1,5 @@
+<img src="logo.svg" width="96" alt="Logo Jadiin">
+
 # Jadiin — penyelaras jadwal nongkrong & rapat (100% gratis, tanpa server)
 
 Satu tautan ke grup WhatsApp, teman tinggal ketik nama dan geser jam kosongnya.
