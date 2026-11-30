@@ -325,7 +325,7 @@ export default function Beranda() {
             )}
           </>
         ) : (
-          <T style={{ fontSize: 14, lineHeight: 21, color: W.redup }}>Pengingat otomatis hanya ada di aplikasi Jadiin untuk Android dan iPhone.</T>
+          <T style={{ fontSize: 14, lineHeight: 21, color: W.redup }}>Pengingat otomatis hanya ada di aplikasi Jadiin untuk Android (gratis, unduh dari halaman tautan).</T>
         )}
       </Lembar>
     </View>

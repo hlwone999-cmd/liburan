@@ -289,7 +289,7 @@ export default function Hasil() {
         <T style={{ fontFamily: F.lebar9, fontSize: 24, lineHeight: 26, letterSpacing: -0.5 }}>Sudah diingatkan</T>
         <T style={{ fontSize: 14, lineHeight: 21, color: W.redup, marginTop: -4 }}>
           {belumIsi?.push
-            ? `${belumIsi.push} HP dapat notifikasi.`
+            ? `${belumIsi.push} teman yang pakai aplikasi akan dapat notifikasi.`
             : 'Yang belum isi ikut lewat browser, jadi tidak bisa dapat notifikasi.'}{' '}
           Colek juga di grup biar pasti:
         </T>

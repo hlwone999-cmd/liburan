@@ -22,10 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      # Alamat server API (Cloudflare Worker). Atur di Settings → Secrets and variables → Actions → Variables.
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://jadiin.app' }}
-      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || vars.EXPO_PUBLIC_API_URL || 'https://jadiin.app' }}
-      NODE_ENV: production
+      # Tanpa server: data lewat relay Nostr publik, halaman tautan di GitHub Pages.
+      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+      EXPO_PUBLIC_APK_URL: ${{ format('https://github.com/{0}/releases/download/apk-terbaru/jadiin.apk', github.repository) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +48,10 @@ jobs:
       - name: Typecheck
         working-directory: app
         run: npx tsc --noEmit
+
+      - name: Tes logika jadwal
+        working-directory: shared
+        run: npm install --no-audit --no-fund && npm test
 
       - name: Atur nomor versi
         working-directory: app
@@ -92,4 +95,4 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Jadiin APK terbaru (build #$GITHUB_RUN_NUMBER)" \
-            --notes "APK Android dari commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Unduh jadiin.apk di HP, lalu izinkan pemasangan dari sumber tidak dikenal. Server API: ${EXPO_PUBLIC_API_URL}"
+            --notes "APK Android dari commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Unduh jadiin.apk di HP, lalu izinkan pemasangan dari sumber tidak dikenal. Tanpa server: data acara terenkripsi di relay Nostr publik gratis. Halaman tautan: ${EXPO_PUBLIC_WEB_URL}"

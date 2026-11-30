@@ -1,4 +1,5 @@
 import { baca, hapus, tulis } from './simpan';
+import type { IsiAcara, IsiPeserta } from './api';
 
 /** Kunci rahasia yang dipegang perangkat ini untuk satu acara. */
 export interface Ikatan {
@@ -6,7 +7,11 @@ export interface Ikatan {
   akses?: string;
   kelola?: string;
   pid?: string;
-  pushTerdaftar?: boolean;
+  /** Cadangan lokal data acara (pembuat) & data diri, untuk menerbitkan ulang bila relay kehilangan data. */
+  cacheAcara?: IsiAcara;
+  cacheAcaraT?: number;
+  cacheSaya?: IsiPeserta;
+  cacheSayaT?: number;
   ditambah: number;
 }
 

@@ -1,3 +1,4 @@
+import '@/lib/polyfill';
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';

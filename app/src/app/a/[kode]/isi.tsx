@@ -152,7 +152,7 @@ export default function Isi() {
         <T style={{ fontSize: 14, lineHeight: 21, color: W.redup, marginTop: -4 }}>
           Pasang aplikasi biar dapat pengingat H-1 dan 2 jam sebelum acara, plus kabar saat waktunya dikunci. Boleh dilewati — tautan ini tetap bisa kamu buka.
         </T>
-        <Tombol judul="Pasang aplikasi" onPress={() => Linking.openURL(tautanToko())} />
+        {tautanToko() ? <Tombol judul="Pasang aplikasi (Android)" onPress={() => Linking.openURL(tautanToko()!)} /> : null}
         <Tombol judul="Lihat jam terbaik" varian="teks" tinggi={36} ukuranTeks={14} onPress={lanjut} />
       </Lembar>
     </Layar>

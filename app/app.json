@@ -12,9 +12,10 @@
     "ios": {
       "bundleIdentifier": "app.jadiin",
       "supportsTablet": false,
-      "associatedDomains": ["applinks:jadiin.app"],
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["whatsapp"]
+        "LSApplicationQueriesSchemes": [
+          "whatsapp"
+        ]
       }
     },
     "android": {
@@ -25,21 +26,13 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "jadiin.app", "pathPrefix": "/a/" }],
-          "category": ["BROWSABLE", "DEFAULT"]
-        }
-      ]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro",
-      "name": "Jadiin — isi jam kosongmu",
+      "name": "Jadiin \u2014 isi jam kosongmu",
       "shortName": "Jadiin",
       "themeColor": "#4B3BE6",
       "backgroundColor": "#F1F2FB",
@@ -52,18 +45,24 @@
       "expo-font",
       [
         "expo-splash-screen",
-        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#4B3BE6" }
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#4B3BE6"
+        }
       ],
       [
         "expo-notifications",
-        { "color": "#4B3BE6", "defaultChannel": "pengingat" }
-      ]
+        {
+          "color": "#4B3BE6",
+          "defaultChannel": "pengingat"
+        }
+      ],
+      "expo-background-task"
     ],
     "experiments": {
-      "typedRoutes": false
-    },
-    "extra": {
-      "eas": { "projectId": "" }
+      "typedRoutes": false,
+      "baseUrl": "/liburan"
     }
   }
 }

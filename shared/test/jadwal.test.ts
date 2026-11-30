@@ -8,7 +8,7 @@ import {
   slotKeUtc,
   tanggalMerah,
   validTanggal,
-} from '../../shared/src';
+} from '../src';
 
 const acara = { tanggal_mulai: '2026-12-19', tanggal_selesai: '2026-12-25', jam_mulai: 13, jam_selesai: 23, durasi_menit: 180 };
 

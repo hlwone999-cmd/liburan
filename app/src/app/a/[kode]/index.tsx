@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { ambilNama, simpanIkatan, simpanNama } from '@/lib/identitas';
 import { useAcara } from '@/lib/useAcara';
 import { daftarkanBilaDiizinkan } from '@/lib/notif';
-import { tautanToko } from '@/lib/konfig';
+import { tautanAplikasi, tautanToko } from '@/lib/konfig';
 import { Avatar, Ikon, Layar, LayarGalat, Memuat, Pita, T, Tombol, TumpukanWajah } from '@/components/ui';
 
 function LatarTitik() {
@@ -174,14 +174,17 @@ export default function Gabung() {
       )}
 
       <View style={{ flex: 1, minHeight: 24 }} />
-      {diWeb ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 16) + 12 }}>
+      {diWeb && tautanToko() ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 16) + 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: W.putus }}>
             <T style={{ fontSize: 12.5, color: W.redup, lineHeight: 17.5, flex: 1 }}>Mau diingatkan H-1 dan 2 jam sebelum acara?</T>
-            <T accessibilityRole="link" onPress={() => Linking.openURL(tautanToko())} style={{ fontFamily: F.teks8, fontSize: 13, color: W.ungu }}>
+            <T accessibilityRole="link" onPress={() => Linking.openURL(tautanToko()!)} style={{ fontFamily: F.teks8, fontSize: 13, color: W.ungu }}>
               Pasang aplikasi
             </T>
           </View>
+          <T accessibilityRole="link" onPress={() => Linking.openURL(tautanAplikasi(kode))} style={{ textAlign: 'center', fontFamily: F.teks7, fontSize: 12.5, color: W.redup }}>
+            Sudah pasang? Buka di aplikasi
+          </T>
         </View>
       ) : null}
     </Layar>
