@@ -1,10 +1,9 @@
 name: Halaman tautan (GitHub Pages)
 
-# Menerbitkan halaman web untuk peserta yang ikut tanpa pasang aplikasi.
-# Gratis di GitHub Pages: https://<pemilik>.github.io/<repo>/a/<kode>
+# Membangun halaman web untuk peserta yang ikut tanpa pasang aplikasi, lalu
+# menerbitkannya ke branch `gh-pages` → https://<pemilik>.github.io/<repo>/
 on:
   push:
-    branches: [main]
     paths:
       - 'app/**'
       - 'shared/**'
@@ -12,16 +11,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  terbit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -34,27 +31,23 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
+
       - name: Build web
         working-directory: app
         run: |
           npm ci
           npx expo export --platform web
-          # GitHub Pages: rute seperti /a/kopi3k dilayani lewat 404.html (aplikasi satu halaman).
+          # Rute seperti /a/kopi3k dilayani lewat 404.html (aplikasi satu halaman).
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: app/dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Terbitkan ke branch gh-pages
+        working-directory: app/dist
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Terbitkan halaman tautan dari ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          echo "Halaman: ${EXPO_PUBLIC_WEB_URL}"
