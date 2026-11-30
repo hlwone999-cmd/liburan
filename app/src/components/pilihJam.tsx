@@ -1,12 +1,28 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { MENIT_PILIHAN, namaZona } from '@shared';
+import { TextInput, View } from 'react-native';
+import { namaZona } from '@shared';
 import { F, W } from '@/lib/tema';
-import { Ikon, Label, Lembar, T, Tombol } from './ui';
+import { T } from './ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Menit-sejak-tengah-malam → "11.30" (24.00 untuk tengah malam di akhir hari). */
 export const fmtJam = (total: number) => `${pad(Math.floor(total / 60))}.${pad(total % 60)}`;
+
+/** "1130", "11.30", "11:30", "9", "9.5" → menit sejak 00.00; null bila tidak valid. */
+export function bacaJam(teks: string): number | null {
+  const t = teks.trim().replace(/\s/g, '');
+  let m = t.match(/^(\d{1,2})[.:,](\d{1,2})$/);
+  if (!m) m = t.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) {
+    const j = t.match(/^(\d{1,2})$/);
+    if (j) m = [t, j[1], '0'];
+  }
+  if (!m) return null;
+  const jam = Number(m[1]);
+  const menit = Number(m[2].length === 1 ? m[2] + '0' : m[2]);
+  if (jam > 24 || menit > 59 || (jam === 24 && menit > 0)) return null;
+  return jam * 60 + menit;
+}
 
 export interface RentangJam {
   jamMulai: number;
@@ -14,164 +30,83 @@ export interface RentangJam {
   jamSelesai: number;
 }
 
-function Chip({ label, aktif, mati, onPress }: { label: string; aktif: boolean; mati?: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected: aktif, disabled: mati }}
-      disabled={mati}
-      onPress={onPress}
-      style={{
-        width: '15.4%',
-        height: 40,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: aktif ? W.ungu : W.latar,
-        opacity: mati ? 0.3 : 1,
-      }}
-    >
-      <T style={{ fontFamily: F.mono6, fontSize: 14, color: aktif ? W.putih : W.tinta }}>{label}</T>
-    </Pressable>
-  );
+/** Ubah jam mulai & selesai (menit) menjadi slot per 1 jam. Null + pesan bila tidak valid. */
+export function keRentang(mulai: number | null, selesai: number | null, durasiJam: number): { r: RentangJam | null; galat: string | null } {
+  if (mulai === null) return { r: null, galat: 'Jam mulai tidak valid. Contoh: 11.30' };
+  if (selesai === null) return { r: null, galat: 'Jam selesai tidak valid. Contoh: 21.30' };
+  if (selesai <= mulai) return { r: null, galat: 'Jam selesai harus setelah jam mulai (di hari yang sama).' };
+  const slot = Math.floor((selesai - mulai) / 60);
+  if (slot < durasiJam) return { r: null, galat: `Rentang jam minimal ${durasiJam} jam, sesuai lama kumpul.` };
+  const jamMulai = Math.floor(mulai / 60);
+  return { r: { jamMulai, menit: mulai % 60, jamSelesai: jamMulai + slot }, galat: null };
 }
 
-function Kotak({ judul, nilai, zona, onPress }: { judul: string; nilai: string; zona: string; onPress: () => void }) {
+function Kolom({ judul, nilai, ubah, zona, salah }: { judul: string; nilai: string; ubah: (t: string) => void; zona: string; salah: boolean }) {
+  const [fokus, setFokus] = useState(false);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${judul} jam ${nilai} ${zona}. Ketuk untuk mengubah.`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        borderWidth: 1.5,
-        borderColor: W.garis,
-        borderRadius: 14,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        gap: 2,
-        backgroundColor: pressed ? W.latar : W.putih,
-      })}
-    >
+    <View style={{ flex: 1, borderWidth: 1.5, borderColor: salah ? W.merah : fokus ? W.ungu : W.garis, borderRadius: 14, paddingTop: 8, paddingHorizontal: 14, paddingBottom: 4 }}>
       <T style={{ fontFamily: F.teks7, fontSize: 11, color: W.redup }}>{judul}</T>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <T style={{ fontFamily: F.ramping9, fontSize: 26, lineHeight: 28 }}>
-          {nilai} <T style={{ fontFamily: F.teks7, fontSize: 12, color: W.redup }}>{zona}</T>
-        </T>
-        <Ikon nama="jam" ukuran={16} warna={W.ungu} />
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <TextInput
+          accessibilityLabel={`Jam ${judul.toLowerCase()}, contoh 11.30`}
+          value={nilai}
+          onChangeText={(t) => ubah(t.replace(/[^0-9.:]/g, '').slice(0, 5))}
+          onFocus={() => setFokus(true)}
+          onBlur={() => {
+            setFokus(false);
+            const v = bacaJam(nilai);
+            if (v !== null) ubah(fmtJam(v));
+          }}
+          keyboardType="numbers-and-punctuation"
+          inputMode="decimal"
+          placeholder="11.30"
+          placeholderTextColor="#A9A8C2"
+          maxLength={5}
+          style={{ flex: 1, minWidth: 0, fontFamily: F.ramping9, fontSize: 28, color: W.tinta, paddingVertical: 2 }}
+        />
+        <T style={{ fontFamily: F.teks7, fontSize: 12, color: W.redup }}>{zona}</T>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
-/** Pilih rentang jam harian yang ditawarkan, mis. 11.30–21.30 WIB (slot per 1 jam). */
-export function PilihJam({
-  nilai,
-  ubah,
+/** Jam mulai & selesai diketik bebas oleh pembuat acara, mis. 11.45 – 21.15 WIB. */
+export function InputJam({
+  mulai,
+  selesai,
+  ubahMulai,
+  ubahSelesai,
   durasiJam,
   zonaMenit,
 }: {
-  nilai: RentangJam;
-  ubah: (v: RentangJam) => void;
+  mulai: string;
+  selesai: string;
+  ubahMulai: (t: string) => void;
+  ubahSelesai: (t: string) => void;
   durasiJam: number;
   zonaMenit: number;
 }) {
-  const [buka, setBuka] = useState<'mulai' | 'sampai' | null>(null);
-  const [draf, setDraf] = useState<{ jam: number; menit: number }>({ jam: nilai.jamMulai, menit: nilai.menit });
   const zona = namaZona(zonaMenit);
-  const mulaiTotal = nilai.jamMulai * 60 + nilai.menit;
-  const selesaiTotal = nilai.jamSelesai * 60 + nilai.menit;
-
-  const simpanMulai = () => {
-    const jamSelesai = Math.max(nilai.jamSelesai - nilai.jamMulai + draf.jam, draf.jam + durasiJam);
-    // Jaga agar tidak melewati 24.00.
-    const maks = Math.floor((24 * 60 - draf.menit) / 60);
-    ubah({ jamMulai: draf.jam, menit: draf.menit, jamSelesai: Math.min(jamSelesai, maks) });
-    setBuka(null);
-  };
-
-  // Pilihan jam selesai: kelipatan 1 jam dari jam mulai, minimal sepanjang durasi acara.
-  const pilihanSelesai: number[] = [];
-  for (let j = nilai.jamMulai + durasiJam; j * 60 + nilai.menit <= 24 * 60; j++) pilihanSelesai.push(j);
-
+  const m = bacaJam(mulai);
+  const s = bacaJam(selesai);
+  const { r, galat } = keRentang(m, s, durasiJam);
+  const akhirSlot = r ? r.jamSelesai * 60 + r.menit : null;
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Kotak
-          judul="Mulai"
-          nilai={fmtJam(mulaiTotal)}
-          zona={zona}
-          onPress={() => {
-            setDraf({ jam: nilai.jamMulai, menit: nilai.menit });
-            setBuka('mulai');
-          }}
-        />
-        <Kotak judul="Sampai" nilai={fmtJam(selesaiTotal)} zona={zona} onPress={() => setBuka('sampai')} />
+        <Kolom judul="Mulai" nilai={mulai} ubah={ubahMulai} zona={zona} salah={m === null && mulai.length > 0} />
+        <Kolom judul="Sampai" nilai={selesai} ubah={ubahSelesai} zona={zona} salah={s === null && selesai.length > 0} />
       </View>
-      <T style={{ fontSize: 12, color: W.redup, lineHeight: 17 }}>
-        Teman menandai jam kosong per 1 jam di antara {fmtJam(mulaiTotal)}–{fmtJam(selesaiTotal)} {zona}.
-      </T>
-
-      <Lembar terlihat={buka === 'mulai'} tutup={() => setBuka(null)} label="Pilih jam mulai">
-        <T style={{ fontFamily: F.lebar9, fontSize: 22, letterSpacing: -0.4 }}>
-          Mulai jam {fmtJam(draf.jam * 60 + draf.menit)} {zona}
+      {r ? (
+        <T style={{ fontSize: 12, color: W.redup, lineHeight: 17 }}>
+          Teman menandai jam kosong per 1 jam: {fmtJam(r.jamMulai * 60 + r.menit)}–{fmtJam(akhirSlot!)} {zona}
+          {akhirSlot !== s ? ` (sisa ${s! - akhirSlot!} menit terakhir tidak dipakai)` : ''}.
         </T>
-        <Label>Jam</Label>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {Array.from({ length: 24 }, (_, j) => (
-            <Chip
-              key={j}
-              label={pad(j)}
-              aktif={draf.jam === j}
-              mati={j * 60 + draf.menit + durasiJam * 60 > 24 * 60}
-              onPress={() => setDraf({ ...draf, jam: j })}
-            />
-          ))}
-        </View>
-        <Label>Menit</Label>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
-          {MENIT_PILIHAN.map((m) => (
-            <Chip
-              key={m}
-              label={pad(m)}
-              aktif={draf.menit === m}
-              mati={draf.jam * 60 + m + durasiJam * 60 > 24 * 60}
-              onPress={() => setDraf({ ...draf, menit: m })}
-            />
-          ))}
-        </View>
-        <Tombol judul="Pakai jam ini" onPress={simpanMulai} />
-      </Lembar>
-
-      <Lembar terlihat={buka === 'sampai'} tutup={() => setBuka(null)} label="Pilih jam selesai">
-        <T style={{ fontFamily: F.lebar9, fontSize: 22, letterSpacing: -0.4 }}>Sampai jam berapa?</T>
-        <T style={{ fontSize: 13, color: W.redup, marginTop: -6 }}>
-          Mulai {fmtJam(mulaiTotal)} {zona} · acara {durasiJam} jam
+      ) : (
+        <T accessibilityLiveRegion="polite" style={{ fontSize: 12, color: W.pinkTinta, lineHeight: 17 }}>
+          {galat}
         </T>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {pilihanSelesai.map((j) => (
-            <Pressable
-              key={j}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: j === nilai.jamSelesai }}
-              onPress={() => {
-                ubah({ ...nilai, jamSelesai: j });
-                setBuka(null);
-              }}
-              style={{
-                width: '23.5%',
-                height: 44,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: j === nilai.jamSelesai ? W.ungu : W.latar,
-              }}
-            >
-              <T style={{ fontFamily: F.mono6, fontSize: 14, color: j === nilai.jamSelesai ? W.putih : W.tinta }}>{fmtJam(j * 60 + nilai.menit)}</T>
-            </Pressable>
-          ))}
-        </View>
-      </Lembar>
+      )}
     </View>
   );
 }

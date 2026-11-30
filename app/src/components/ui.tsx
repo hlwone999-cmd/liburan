@@ -246,21 +246,23 @@ export function Layar({
   gulir = true,
   bawah,
   latar = W.latar,
+  warnaAtas,
   style,
 }: {
   children: ReactNode;
   gulir?: boolean;
   bawah?: ReactNode;
   latar?: string;
+  /** Warna area bar status (default sama dengan latar). */
+  warnaAtas?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const ins = useSafeAreaInsets();
-  const isi = (
-    <View style={[{ paddingTop: Math.max(ins.top, 12) + 8, flexGrow: 1 }, style]}>{children}</View>
-  );
+  const isi = <View style={[{ paddingTop: 8, flexGrow: 1 }, style]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: Platform.OS === 'web' ? '#E7E8F4' : latar, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 440, backgroundColor: latar }}>
+        <View style={{ height: Math.max(ins.top, 12), backgroundColor: warnaAtas ?? latar }} />
         {gulir ? (
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {isi}

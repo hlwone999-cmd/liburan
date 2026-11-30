@@ -32,6 +32,7 @@ import {
   validTanggal,
   type AcaraPublik,
   type DetailAcara,
+  type FotoAcara,
   type PesertaPublik,
   type RingkasanAcara,
   type StatusAcara,
@@ -69,6 +70,7 @@ export interface IsiAcara {
   jam_selesai: number;
   /** 0/15/30/45 — tidak ada di acara versi awal (berarti 0). */
   menit_mulai?: number;
+  foto?: FotoAcara[];
   zona_menit: number;
   status: 'pemilihan' | 'terkunci';
   waktu_final: string | null;
@@ -120,6 +122,24 @@ function bukaDari<T>(teks: string, kunci: Uint8Array): T | null {
   try {
     const b = base64.decode(teks);
     return JSON.parse(utf8Dekode(gcm(kunci, b.subarray(0, 12)).decrypt(b.subarray(12)))) as T;
+  } catch {
+    return null;
+  }
+}
+
+function kunciBytes(data: Uint8Array, kunci: Uint8Array): string {
+  const nonce = randomBytes(12);
+  const ct = gcm(kunci, nonce).encrypt(data);
+  const gabung = new Uint8Array(12 + ct.length);
+  gabung.set(nonce);
+  gabung.set(ct, 12);
+  return base64.encode(gabung);
+}
+
+function bukaBytes(teks: string, kunci: Uint8Array): Uint8Array | null {
+  try {
+    const b = base64.decode(teks);
+    return gcm(kunci, b.subarray(0, 12)).decrypt(b.subarray(12));
   } catch {
     return null;
   }
@@ -254,6 +274,7 @@ function keAcaraPublik(k: Keadaan): AcaraPublik {
     jam_mulai: a.jam_mulai,
     jam_selesai: a.jam_selesai,
     menit_mulai: a.menit_mulai ?? 0,
+    foto: a.foto ?? [],
     zona_menit: a.zona_menit,
     status: statusAcara(a),
     waktu_final: a.waktu_final,
@@ -382,10 +403,67 @@ export interface InputAcara {
   jam_mulai: number;
   jam_selesai: number;
   menit_mulai: number;
+  foto?: { base64: string; w: number; h: number }[];
+}
+
+/** Satu potongan foto ≈ 24 KB agar diterima relay yang membatasi ukuran event. */
+const POTONGAN = 24000;
+const dPotongan = (kode: string, id: string, i: number) => `${tagAcara(kode)}:f:${id}:${i}`;
+
+async function unggahFoto(kode: string, sk: Uint8Array, f: { base64: string; w: number; h: number }, exp: number): Promise<FotoAcara> {
+  const data = base64.decode(f.base64);
+  const id = bytesToHex(randomBytes(6));
+  const n = Math.ceil(data.length / POTONGAN);
+  const kunci = kunciAcara(kode);
+  const tugas: Promise<unknown>[] = [];
+  for (let i = 0; i < n; i++) {
+    const ev = finalizeEvent(
+      {
+        kind: KIND,
+        created_at: await waktuEvent(),
+        tags: [
+          ['d', dPotongan(kode, id, i)],
+          ['expiration', String(exp)],
+        ],
+        content: kunciBytes(data.subarray(i * POTONGAN, (i + 1) * POTONGAN), kunci),
+      },
+      sk,
+    );
+    tugas.push(terbitkan(ev));
+    if (tugas.length >= 4) await Promise.all(tugas.splice(0));
+  }
+  await Promise.all(tugas);
+  return { id, n, w: f.w, h: f.h };
+}
+
+const cacheFoto = new Map<string, string>();
+
+/** Ambil & rakit foto acara → data URI JPEG. Hanya potongan yang ditandatangani pembuat yang dipakai. */
+export async function ambilFoto(kode: string, pembuat: string, f: FotoAcara): Promise<string | null> {
+  const kunciCache = kode + f.id;
+  if (cacheFoto.has(kunciCache)) return cacheFoto.get(kunciCache)!;
+  const ds = Array.from({ length: f.n }, (_, i) => dPotongan(kode, f.id, i));
+  const evs = await ambil([{ kinds: [KIND], authors: [pembuat], '#d': ds }], 8000);
+  const kunci = kunciAcara(kode);
+  const bagian: (Uint8Array | null)[] = ds.map((d) => {
+    const ev = evs.find((e) => e.tags.some((t) => t[0] === 'd' && t[1] === d));
+    return ev ? bukaBytes(ev.content, kunci) : null;
+  });
+  if (bagian.some((b) => !b)) return null;
+  const total = bagian.reduce((s, b) => s + b!.length, 0);
+  const gabung = new Uint8Array(total);
+  let o = 0;
+  for (const b of bagian) {
+    gabung.set(b!, o);
+    o += b!.length;
+  }
+  const uri = 'data:image/jpeg;base64,' + base64.encode(gabung);
+  cacheFoto.set(kunciCache, uri);
+  return uri;
 }
 
 export const api = {
-  async buat(b: InputAcara) {
+  async buat(b: InputAcara, kemajuan?: (pesan: string) => void) {
     const zona = -new Date().getTimezoneOffset();
     const judul = bersih(b.judul, 80);
     const nama = bersih(b.nama, 40);
@@ -396,7 +474,8 @@ export const api = {
     if (rentang < 0 || rentang >= MAKS_HARI) throw new GalatApi(`Rentang tanggal 1–${MAKS_HARI} hari.`, 400);
     if (selisihHari(hariIni(zona), b.tanggal_mulai) < -1) throw new GalatApi('Tanggal mulai sudah lewat.', 400);
     if (![60, 120, 180, 240].includes(b.durasi_menit)) throw new GalatApi('Durasi harus 1–4 jam.', 400);
-    if (![0, 15, 30, 45].includes(b.menit_mulai)) throw new GalatApi('Menit harus 00, 15, 30, atau 45.', 400);
+    if (!Number.isInteger(b.menit_mulai) || b.menit_mulai < 0 || b.menit_mulai > 59) throw new GalatApi('Menit tidak valid.', 400);
+    if ((b.foto?.length ?? 0) > 4) throw new GalatApi('Maksimal 4 foto.', 400);
     if (
       !Number.isInteger(b.jam_mulai) ||
       !Number.isInteger(b.jam_selesai) ||
@@ -435,6 +514,15 @@ export const api = {
     };
     const hex = bytesToHex(sk);
     await simpanIkatan(kode, { kelola: hex, akses: hex, pid: pk });
+    if (b.foto?.length) {
+      const foto: FotoAcara[] = [];
+      for (const [i, f] of b.foto.entries()) {
+        kemajuan?.(`Mengunggah foto ${i + 1}/${b.foto.length}…`);
+        foto.push(await unggahFoto(kode, sk, f, kedaluwarsa(acara)));
+      }
+      acara.foto = foto;
+    }
+    kemajuan?.('Menyimpan acara…');
     await terbitAcara(kode, sk, acara);
     await terbitPeserta(kode, sk, { v: 1, nama, status_hadir: null, slot: '', sumber, dibuat_pada: now }, acara);
     return { kode, kode_pengelola: hex, kode_akses: hex, peserta_id: pk };

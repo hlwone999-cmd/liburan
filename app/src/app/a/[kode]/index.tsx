@@ -10,6 +10,7 @@ import { ambilNama, simpanIkatan, simpanNama } from '@/lib/identitas';
 import { useAcara } from '@/lib/useAcara';
 import { daftarkanBilaDiizinkan } from '@/lib/notif';
 import { tautanAplikasi, tautanToko } from '@/lib/konfig';
+import { GaleriFoto } from '@/components/galeriFoto';
 import { Avatar, Ikon, Layar, LayarGalat, Memuat, Pita, T, Tombol, TumpukanWajah } from '@/components/ui';
 
 function LatarTitik() {
@@ -97,8 +98,8 @@ export default function Gabung() {
   ];
 
   return (
-    <Layar style={{ paddingTop: 0 }} gulir>
-      <View style={{ backgroundColor: W.ungu, paddingTop: Math.max(ins.top, 12) + 18, paddingHorizontal: 22, paddingBottom: 64, gap: 16, overflow: 'hidden' }}>
+    <Layar style={{ paddingTop: 0 }} gulir warnaAtas={W.ungu}>
+      <View style={{ backgroundColor: W.ungu, paddingTop: 10, paddingHorizontal: 22, paddingBottom: 64, gap: 16, overflow: 'hidden' }}>
         <LatarTitik />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T style={{ fontFamily: F.lebar9, fontSize: 20, letterSpacing: -0.4, color: W.putih }}>jadiin</T>
@@ -130,6 +131,12 @@ export default function Gabung() {
           </View>
         ))}
       </View>
+
+      {a.foto?.length ? (
+        <View style={{ paddingTop: 16 }}>
+          <GaleriFoto kode={kode} pembuat={data.peserta.find((p) => p.pembuat)?.id} foto={a.foto} />
+        </View>
+      ) : null}
 
       {sudah.length > 0 ? (
         <View style={{ paddingTop: 16, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

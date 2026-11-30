@@ -30,10 +30,20 @@ export interface AcaraPublik {
   menit_mulai: number;
   zona_menit: number;
   status: StatusAcara;
+  /** Poster / foto menu (disimpan terenkripsi di relay, potongan ditulis pembuat). */
+  foto: FotoAcara[];
   /** Kunci slot awal waktu final, mis. "2026-12-19T19". */
   waktu_final: string | null;
   pembuat_nama: string;
   dibuat_pada: string;
+}
+
+export interface FotoAcara {
+  id: string;
+  /** Jumlah potongan. */
+  n: number;
+  w: number;
+  h: number;
 }
 
 export interface PesertaPublik {

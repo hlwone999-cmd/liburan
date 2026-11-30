@@ -5,6 +5,7 @@ import { HARI_PENDEK, cariJamTerbaik, hariKe, labelJam, namaBulan, pecahSlot, tg
 import { F, W, bayang } from '@/lib/tema';
 import { api } from '@/lib/api';
 import { useAcara } from '@/lib/useAcara';
+import { GaleriFoto } from '@/components/galeriFoto';
 import { Avatar, Kepala, Layar, LayarGalat, Lembar, Memuat, Pita, Segmen, T, Tombol } from '@/components/ui';
 
 interface Grup {
@@ -139,6 +140,12 @@ export default function Siapa() {
           <T style={{ fontFamily: F.teks7, fontSize: 11.5, color: W.merahLembut }}>{belum.length} belum isi</T>
         </View>
       </View>
+
+      {a.foto?.length ? (
+        <View style={{ paddingTop: 14 }}>
+          <GaleriFoto kode={kode} pembuat={data.peserta.find((p) => p.pembuat)?.id} foto={a.foto} />
+        </View>
+      ) : null}
 
       <View style={{ gap: 10, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
         {grup.map((g) => (

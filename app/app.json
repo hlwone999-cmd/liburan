@@ -71,6 +71,14 @@
           }
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Jadiin perlu akses foto untuk menambahkan poster atau menu ke acara.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./plugins/pisah-abi"
     ],
     "experiments": {

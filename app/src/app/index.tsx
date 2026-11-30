@@ -192,9 +192,10 @@ export default function Beranda() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#E7E8F4', alignItems: 'center' }}>
+      <View style={{ width: '100%', maxWidth: 440, height: Math.max(ins.top, 12), backgroundColor: W.latar }} />
       <ScrollView
         style={{ width: '100%', maxWidth: 440, backgroundColor: W.latar }}
-        contentContainerStyle={{ paddingTop: Math.max(ins.top, 12) + 14, paddingBottom: Math.max(ins.bottom, 16) + 20 }}
+        contentContainerStyle={{ paddingTop: 14, paddingBottom: Math.max(ins.bottom, 16) + 20 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl

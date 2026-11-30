@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { Image, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { router } from 'expo-router';
 import { MAKS_HARI, hariIni, tambahHari } from '@shared';
 import { F, W } from '@/lib/tema';
@@ -10,7 +10,9 @@ import { bagikanKeWhatsApp, salin, teksUndangan } from '@/lib/bagikan';
 import { daftarkanBilaDiizinkan } from '@/lib/notif';
 import { Kepala, Label, Layar, Lembar, Pita, Segmen, Stabilo, T, Tombol } from '@/components/ui';
 import { KalenderRentang } from '@/components/kalender';
-import { PilihJam, type RentangJam } from '@/components/pilihJam';
+import { InputJam, bacaJam, keRentang } from '@/components/pilihJam';
+import { MAKS_FOTO, pilihFoto, type FotoLokal } from '@/lib/foto';
+import { Ikon } from '@/components/ui';
 
 function Isian({ label, catatan, fokus, ...p }: TextInputProps & { label: string; catatan?: string; fokus?: boolean }) {
   const [aktif, setAktif] = useState(false);
@@ -52,7 +54,10 @@ export default function Buat() {
   const [mulai, setMulai] = useState(tambahHari(hari0, 1));
   const [selesai, setSelesai] = useState(tambahHari(hari0, 7));
   const [durasi, setDurasi] = useState(3);
-  const [jam, setJam] = useState<RentangJam>({ jamMulai: 13, menit: 0, jamSelesai: 22 });
+  const [jamMulai, setJamMulai] = useState('13.00');
+  const [jamSelesai, setJamSelesai] = useState('22.00');
+  const [foto, setFoto] = useState<FotoLokal[]>([]);
+  const [kemajuan, setKemajuan] = useState<string | null>(null);
   const [kirim, setKirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [jadi, setJadi] = useState<{ kode: string } | null>(null);
@@ -69,6 +74,8 @@ export default function Buat() {
     setGalat(null);
     if (!nama.trim()) return setGalat('Isi namamu dulu, biar teman tahu siapa yang ngajak.');
     if (!judul.trim()) return setGalat('Kasih nama acaranya dulu, misal "Bukber Alumni SMA".');
+    const { r: jam, galat: galatJam } = keRentang(bacaJam(jamMulai), bacaJam(jamSelesai), durasi);
+    if (!jam) return setGalat(galatJam);
     setKirim(true);
     try {
       const r = await api.buat({
@@ -81,7 +88,8 @@ export default function Buat() {
         jam_mulai: jam.jamMulai,
         jam_selesai: jam.jamSelesai,
         menit_mulai: jam.menit,
-      });
+        foto: foto.map((f) => ({ base64: f.base64, w: f.w, h: f.h })),
+      }, setKemajuan);
       await simpanNama(nama);
       await simpanIkatan(r.kode, { akses: r.kode_akses, kelola: r.kode_pengelola, pid: r.peserta_id });
       daftarkanBilaDiizinkan(r.kode);
@@ -90,6 +98,7 @@ export default function Buat() {
       setGalat((e as Error).message);
     } finally {
       setKirim(false);
+      setKemajuan(null);
     }
   };
 
@@ -102,6 +111,7 @@ export default function Buat() {
       bawah={
         <>
           <Pita teks={galat} />
+          {kemajuan ? <T style={{ textAlign: 'center', fontFamily: F.teks7, fontSize: 12.5, color: W.ungu, marginBottom: 8 }}>{kemajuan}</T> : null}
           <Tombol judul="Buat acara" onPress={buat} memuat={kirim} />
         </>
       }
@@ -146,25 +156,68 @@ export default function Buat() {
           <Segmen
             opsi={[1, 2, 3, 4].map((h) => ({ v: h, label: h + ' jam' }))}
             nilai={durasi}
-            ubah={(h) => {
-              setDurasi(h);
-              // Rentang jam harus muat minimal satu kali durasi acara.
-              setJam((j) => {
-                let jamMulai = j.jamMulai;
-                const maksSelesai = Math.floor((24 * 60 - j.menit) / 60);
-                if (jamMulai + h > maksSelesai) jamMulai = maksSelesai - h;
-                return { ...j, jamMulai, jamSelesai: Math.min(maksSelesai, Math.max(j.jamSelesai, jamMulai + h)) };
-              });
-            }}
+            ubah={setDurasi}
           />
         </View>
 
         <View>
           <Label style={{ marginBottom: 8 }}>Jam yang ditawarkan</Label>
-          <PilihJam nilai={jam} ubah={setJam} durasiJam={durasi} zonaMenit={zona} />
+          <InputJam mulai={jamMulai} selesai={jamSelesai} ubahMulai={setJamMulai} ubahSelesai={setJamSelesai} durasiJam={durasi} zonaMenit={zona} />
         </View>
 
         <Isian label="Lokasi" catatan="boleh nanti" value={lokasi} onChangeText={setLokasi} placeholder="Warung Kopi Klotok, Kaliurang" maxLength={120} />
+
+        <View style={{ gap: 8 }}>
+          <Label>
+            Poster atau foto menu <T style={{ fontFamily: F.teks6, fontSize: 12, color: W.redup }}>· opsional, maks. {MAKS_FOTO}</T>
+          </Label>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {foto.map((f, i) => (
+              <View key={f.uri + i} style={{ width: 92, height: 92, borderRadius: 14, overflow: 'hidden', backgroundColor: W.lila }}>
+                <Image source={{ uri: 'data:image/jpeg;base64,' + f.base64 }} style={{ width: 92, height: 92 }} resizeMode="cover" accessibilityLabel={`Foto ${i + 1}`} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hapus foto ${i + 1}`}
+                  onPress={() => setFoto(foto.filter((_, k) => k !== i))}
+                  hitSlop={6}
+                  style={{ position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(21,19,58,0.75)', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Ikon nama="silang" ukuran={14} warna={W.putih} tebal={2.6} />
+                </Pressable>
+              </View>
+            ))}
+            {foto.length < MAKS_FOTO ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tambah poster atau foto menu"
+                onPress={async () => {
+                  try {
+                    const baru = await pilihFoto(MAKS_FOTO - foto.length);
+                    if (baru.length) setFoto((f) => [...f, ...baru].slice(0, MAKS_FOTO));
+                  } catch (e) {
+                    setGalat('Gagal membuka foto: ' + (e as Error).message);
+                  }
+                }}
+                style={({ pressed }) => ({
+                  width: 92,
+                  height: 92,
+                  borderRadius: 14,
+                  borderWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: W.putus,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  backgroundColor: pressed ? W.latar : 'transparent',
+                })}
+              >
+                <Ikon nama="tambah" ukuran={20} warna={W.ungu} tebal={2.6} />
+                <T style={{ fontFamily: F.teks7, fontSize: 11, color: W.ungu }}>Tambah foto</T>
+              </Pressable>
+            ) : null}
+          </View>
+          <T style={{ fontSize: 12, color: W.redup, lineHeight: 17 }}>Mis. poster acara atau menu kafe. Foto diperkecil & dienkripsi, hanya teman yang punya tautan bisa melihatnya.</T>
+        </View>
       </View>
 
       <Lembar terlihat={!!jadi} tutup={() => jadi && router.replace(`/a/${jadi.kode.toLowerCase()}/hasil`)} label="Acara sudah dibuat">
