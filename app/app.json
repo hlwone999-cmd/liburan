@@ -58,7 +58,19 @@
           "defaultChannel": "pengingat"
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true,
+            "enableBundleCompression": true
+          }
+        }
+      ],
+      "./plugins/pisah-abi"
     ],
     "experiments": {
       "typedRoutes": false,

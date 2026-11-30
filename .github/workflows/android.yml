@@ -70,20 +70,69 @@ jobs:
       - name: Build APK release
         working-directory: app/android
         # Ditandatangani dengan keystore debug bawaan template Expo: bisa dipasang langsung,
-        # tapi bukan untuk Play Store (pakai `eas build` untuk itu).
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        # tapi bukan untuk Play Store. APK dipecah per prosesor agar ukurannya kecil.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
 
       - name: Kumpulkan APK
         run: |
           mkdir -p keluaran
-          cp app/android/app/build/outputs/apk/release/app-release.apk keluaran/jadiin.apk
+          O=app/android/app/build/outputs/apk/release
+          ls -la $O
+          cp $O/app-arm64-v8a-release.apk keluaran/jadiin.apk
+          cp $O/app-armeabi-v7a-release.apk keluaran/jadiin-hp-lama-32bit.apk
+          cp $O/app-x86_64-release.apk keluaran/jadiin-x86_64.apk
           ls -la keluaran
+
+      - name: Aktifkan KVM untuk emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Uji buka aplikasi di emulator Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r keluaran/jadiin-x86_64.apk
+            adb logcat -c
+            adb shell monkey -p app.jadiin -c android.intent.category.LAUNCHER 1
+            sleep 35
+            adb shell pidof app.jadiin > keluaran/pid.txt || true
+            adb exec-out screencap -p > keluaran/layar-emulator.png || true
+            adb logcat -d -v brief > keluaran/logcat.txt || true
+
+      - name: Periksa hasil uji
+        run: |
+          echo "== Baris penting dari logcat =="
+          grep -E "FATAL|AndroidRuntime|ReactNativeJS|Exception|Error|SoLoader|libc   " keluaran/logcat.txt | grep -v "chatty" | head -150 || true
+          if [ ! -s keluaran/pid.txt ]; then
+            echo "::error::Aplikasi tertutup sendiri (crash) saat dibuka di emulator."
+            exit 1
+          fi
+          echo "Aplikasi tetap berjalan setelah 35 detik (PID $(cat keluaran/pid.txt))."
+
+      - name: Unggah hasil uji emulator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uji-emulator
+          path: |
+            keluaran/logcat.txt
+            keluaran/layar-emulator.png
+          retention-days: 14
 
       - name: Unggah artifact
         uses: actions/upload-artifact@v4
         with:
           name: jadiin-android
-          path: keluaran/jadiin.apk
+          path: |
+            keluaran/jadiin.apk
+            keluaran/jadiin-hp-lama-32bit.apk
           retention-days: 30
 
       - name: Terbitkan ke Releases (apk-terbaru)
@@ -91,8 +140,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-terbaru --yes --cleanup-tag || true
-          gh release create apk-terbaru keluaran/jadiin.apk \
+          gh release create apk-terbaru keluaran/jadiin.apk keluaran/jadiin-hp-lama-32bit.apk \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Jadiin APK terbaru (build #$GITHUB_RUN_NUMBER)" \
-            --notes "APK Android dari commit ${GITHUB_SHA::7} (branch ${GITHUB_REF_NAME}). Unduh jadiin.apk di HP, lalu izinkan pemasangan dari sumber tidak dikenal. Tanpa server: data acara terenkripsi di relay Nostr publik gratis. Halaman tautan: ${EXPO_PUBLIC_WEB_URL}"
+            --notes "Unduh **jadiin.apk** (untuk hampir semua HP Android). Kalau gagal dipasang di HP lama, pakai **jadiin-hp-lama-32bit.apk**. Lolos uji buka di emulator Android 14. Tanpa server: data acara terenkripsi di relay Nostr publik gratis. Halaman tautan: ${EXPO_PUBLIC_WEB_URL}"
