@@ -66,7 +66,8 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "useLegacyPackaging": true,
-            "enableBundleCompression": true
+            "enableBundleCompression": true,
+            "extraProguardRules": "# WorkManager/Room (dipakai expo-background-task) dibuat lewat refleksi\n-keep class androidx.work.** { *; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.room.** { *; }\n-keep class * extends androidx.work.ListenableWorker { <init>(...); }\n# Modul Expo & React Native yang dimuat lewat refleksi\n-keep class expo.modules.** { *; }\n-keep class com.facebook.react.** { *; }\n-keep class com.swmansion.** { *; }\n-keep class com.horcrux.svg.** { *; }\n-keep class fr.greweb.reactnativeviewshot.** { *; }\n-dontwarn androidx.work.**"
           }
         }
       ],
