@@ -91,10 +91,12 @@ export function GridTandai({
   ubah,
   tinggiBaris = 33,
   nonaktif,
+  menit = 0,
 }: {
   hari: string[];
   jamMulai: number;
   jamSelesai: number;
+  menit?: number;
   terpilih: Set<string>;
   ubah: (s: Set<string>) => void;
   tinggiBaris?: number;
@@ -164,7 +166,7 @@ export function GridTandai({
             return (
               <View key={r} style={{ flexDirection: 'row', height: tinggiBaris }}>
                 <T style={{ width: LABEL, paddingRight: 4, textAlign: 'right', alignSelf: 'center', fontFamily: F.mono5, fontSize: 10.5, color: W.redup }}>
-                  {jamLabel(jam)}
+                  {jamLabel(jam, menit)}
                 </T>
                 {Array.from({ length: 7 }, (_, c) => {
                   const t = hari[c];
@@ -209,10 +211,12 @@ export function GridPanas({
   pilihan,
   pilih,
   tinggiBaris = 29,
+  menit = 0,
 }: {
   hari: string[];
   jamMulai: number;
   jamSelesai: number;
+  menit?: number;
   hitungan: Record<string, number>;
   total: number;
   durasiMenit: number;
@@ -232,7 +236,7 @@ export function GridPanas({
         return (
           <View key={r} style={{ flexDirection: 'row', height: tinggiBaris }}>
             <T style={{ width: LABEL, paddingRight: 4, textAlign: 'right', alignSelf: 'center', fontFamily: F.mono5, fontSize: 10.5, color: W.redup }}>
-              {jamLabel(jam)}
+              {jamLabel(jam, menit)}
             </T>
             {Array.from({ length: 7 }, (_, c) => {
               const t = hari[c];
@@ -246,7 +250,7 @@ export function GridPanas({
               const s = sorot.has(k);
               const sAtas = s && sorot.has(kunciSlot(t, jam - 1));
               const sBawah = s && sorot.has(kunciSlot(t, jam + 1));
-              const label = `${HARI_PENDEK[hariKe(t)]} ${tglAngka(t)}, ${jamLabel(jam)}: ${v} dari ${total} bisa`;
+              const label = `${HARI_PENDEK[hariKe(t)]} ${tglAngka(t)}, ${jamLabel(jam, menit)}: ${v} dari ${total} bisa`;
               const isi = (
                 <>
                   <View

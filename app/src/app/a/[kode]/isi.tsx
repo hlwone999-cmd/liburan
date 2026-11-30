@@ -58,7 +58,7 @@ export default function Isi() {
   const a = data.acara;
   const sel = pilih ?? new Set<string>();
   const baris = a.jam_selesai - a.jam_mulai;
-  const tinggiBaris = tinggiArea > 0 ? Math.max(20, Math.min(33, Math.floor((tinggiArea - 170) / baris))) : 30;
+  const tinggiBaris = tinggiArea > 0 ? Math.max(16, Math.min(33, Math.floor((tinggiArea - 170) / baris))) : 30;
   const hariTampil = halaman[Math.min(hal, halaman.length - 1)] || [];
 
   const salinKemarin = () => {
@@ -107,7 +107,7 @@ export default function Isi() {
 
       <View style={{ flex: 1, minHeight: 0 }} onLayout={(e) => setTinggiArea(e.nativeEvent.layout.height)}>
         <View style={{ marginHorizontal: 12, backgroundColor: W.putih, borderRadius: 24, paddingTop: 12, paddingBottom: 12, paddingLeft: 6, paddingRight: 10, boxShadow: bayang.panel }}>
-          <GridTandai hari={hariTampil} jamMulai={a.jam_mulai} jamSelesai={a.jam_selesai} terpilih={sel} ubah={setPilih} tinggiBaris={tinggiBaris} />
+          <GridTandai hari={hariTampil} jamMulai={a.jam_mulai} jamSelesai={a.jam_selesai} menit={a.menit_mulai} terpilih={sel} ubah={setPilih} tinggiBaris={tinggiBaris} />
         </View>
         <View style={{ marginTop: 14, marginHorizontal: 16 }}>
           <T style={{ fontFamily: F.teks8, fontSize: 12, color: W.redup, paddingBottom: 8, paddingLeft: 4 }}>Kemungkinan datang</T>

@@ -22,8 +22,12 @@ export interface AcaraPublik {
   tanggal_mulai: string;
   tanggal_selesai: string;
   durasi_menit: number;
+  /** Jam mulai slot pertama tiap hari (slot = 1 jam, mulai di jam_mulai:menit_mulai). */
   jam_mulai: number;
+  /** Batas akhir (eksklusif) dalam jam, juga ditambah menit_mulai. */
   jam_selesai: number;
+  /** Menit awal setiap slot: 0, 15, 30, atau 45 (mis. 11.30). */
+  menit_mulai: number;
   zona_menit: number;
   status: StatusAcara;
   /** Kunci slot awal waktu final, mis. "2026-12-19T19". */
@@ -62,6 +66,7 @@ export interface RingkasanAcara {
   status: StatusAcara;
   waktu_final: string | null;
   durasi_menit: number;
+  menit_mulai: number;
   total: number;
   terisi: number;
   datang: number;
@@ -172,24 +177,37 @@ export function daftarSlot(a: Pick<AcaraPublik, 'tanggal_mulai' | 'tanggal_seles
 }
 
 /** Kunci slot lokal → ISO UTC. */
-export function slotKeUtc(k: string, zonaMenit: number): string {
+export function slotKeUtc(k: string, zonaMenit: number, menit = 0): string {
   const { tanggal, jam } = pecahSlot(k);
-  const ms = keTanggal(tanggal).getTime() + jam * 3600000 - zonaMenit * 60000;
+  const ms = keTanggal(tanggal).getTime() + jam * 3600000 + menit * 60000 - zonaMenit * 60000;
   return new Date(ms).toISOString();
 }
 
-export function jamLabel(j: number): string {
-  return pad(j % 24) + '.00';
+/** "11.30" — jam & menit dalam format Indonesia. */
+export function jamLabel(j: number, menit = 0): string {
+  const total = j * 60 + menit;
+  return pad(Math.floor(total / 60) % 24) + '.' + pad(total % 60);
+}
+
+export const MENIT_PILIHAN = [0, 15, 30, 45];
+
+/** Nama zona waktu Indonesia dari selisih UTC (menit). */
+export function namaZona(zonaMenit: number): string {
+  if (zonaMenit === 420) return 'WIB';
+  if (zonaMenit === 480) return 'WITA';
+  if (zonaMenit === 540) return 'WIT';
+  const j = zonaMenit / 60;
+  return 'GMT' + (j >= 0 ? '+' : '') + (Number.isInteger(j) ? j : j.toFixed(1));
 }
 
 export function durasiJam(menit: number): number {
   return Math.max(1, Math.round(menit / 60));
 }
 
-/** "19.00–22.00" */
-export function labelJam(mulai: string, durasiMenit: number): string {
+/** "19.00–22.00" (atau "11.30–14.30" bila menit_mulai = 30) */
+export function labelJam(mulai: string, durasiMenit: number, menit = 0): string {
   const { jam } = pecahSlot(mulai);
-  return jamLabel(jam) + '–' + jamLabel(jam + durasiJam(durasiMenit));
+  return jamLabel(jam, menit) + '–' + jamLabel(jam + durasiJam(durasiMenit), menit);
 }
 
 // ---------- jam terbaik ----------

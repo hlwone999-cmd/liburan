@@ -1,16 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { TextInput, View, type TextInputProps } from 'react-native';
 import { router } from 'expo-router';
-import {
-  MAKS_HARI,
-  hariIni,
-  hariKe,
-  namaBulan,
-  selisihHari,
-  tambahHari,
-  tanggalMerah,
-  tglAngka,
-} from '@shared';
+import { MAKS_HARI, hariIni, tambahHari } from '@shared';
 import { F, W } from '@/lib/tema';
 import { api } from '@/lib/api';
 import { ambilNama, simpanIkatan, simpanNama } from '@/lib/identitas';
@@ -18,14 +9,8 @@ import { tautanAcara, tautanPendek } from '@/lib/konfig';
 import { bagikanKeWhatsApp, salin, teksUndangan } from '@/lib/bagikan';
 import { daftarkanBilaDiizinkan } from '@/lib/notif';
 import { Kepala, Label, Layar, Lembar, Pita, Segmen, Stabilo, T, Tombol } from '@/components/ui';
-
-const HARI_KOLOM = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-const PRESET_JAM = [
-  { v: 'malam', label: 'Siang–malam', mulai: 13, selesai: 23 },
-  { v: 'kerja', label: 'Pagi–sore', mulai: 8, selesai: 18 },
-  { v: 'penuh', label: 'Seharian', mulai: 8, selesai: 23 },
-] as const;
-type Preset = (typeof PRESET_JAM)[number]['v'];
+import { KalenderRentang } from '@/components/kalender';
+import { PilihJam, type RentangJam } from '@/components/pilihJam';
 
 function Isian({ label, catatan, fokus, ...p }: TextInputProps & { label: string; catatan?: string; fokus?: boolean }) {
   const [aktif, setAktif] = useState(false);
@@ -60,17 +45,14 @@ function Isian({ label, catatan, fokus, ...p }: TextInputProps & { label: string
 export default function Buat() {
   const zona = -new Date().getTimezoneOffset();
   const hari0 = hariIni(zona);
-  // Kalender 4 minggu mulai Senin minggu ini.
-  const awalKalender = tambahHari(hari0, -((hariKe(hari0) + 6) % 7));
   const [namaTersimpan, setNamaTersimpan] = useState<string | null>(null);
   const [nama, setNama] = useState('');
   const [judul, setJudul] = useState('');
   const [lokasi, setLokasi] = useState('');
   const [mulai, setMulai] = useState(tambahHari(hari0, 1));
   const [selesai, setSelesai] = useState(tambahHari(hari0, 7));
-  const [memilihAkhir, setMemilihAkhir] = useState(false);
   const [durasi, setDurasi] = useState(3);
-  const [preset, setPreset] = useState<Preset>('malam');
+  const [jam, setJam] = useState<RentangJam>({ jamMulai: 13, menit: 0, jamSelesai: 22 });
   const [kirim, setKirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [jadi, setJadi] = useState<{ kode: string } | null>(null);
@@ -83,26 +65,10 @@ export default function Buat() {
     });
   }, []);
 
-  const kalender = useMemo(() => Array.from({ length: 28 }, (_, i) => tambahHari(awalKalender, i)), [awalKalender]);
-  const jumlahHari = selisihHari(mulai, selesai) + 1;
-
-  const ketuk = (t: string) => {
-    if (t < hari0) return;
-    if (!memilihAkhir || t < mulai || selisihHari(mulai, t) >= MAKS_HARI) {
-      setMulai(t);
-      setSelesai(t);
-      setMemilihAkhir(true);
-    } else {
-      setSelesai(t);
-      setMemilihAkhir(false);
-    }
-  };
-
   const buat = async () => {
     setGalat(null);
     if (!nama.trim()) return setGalat('Isi namamu dulu, biar teman tahu siapa yang ngajak.');
     if (!judul.trim()) return setGalat('Kasih nama acaranya dulu, misal "Bukber Alumni SMA".');
-    const p = PRESET_JAM.find((x) => x.v === preset)!;
     setKirim(true);
     try {
       const r = await api.buat({
@@ -112,8 +78,9 @@ export default function Buat() {
         tanggal_mulai: mulai,
         tanggal_selesai: selesai,
         durasi_menit: durasi * 60,
-        jam_mulai: p.mulai,
-        jam_selesai: p.selesai,
+        jam_mulai: jam.jamMulai,
+        jam_selesai: jam.jamSelesai,
+        menit_mulai: jam.menit,
       });
       await simpanNama(nama);
       await simpanIkatan(r.kode, { akses: r.kode_akses, kelola: r.kode_pengelola, pid: r.peserta_id });
@@ -160,81 +127,41 @@ export default function Buat() {
         {namaTersimpan === '' ? <Isian label="Nama kamu" value={nama} onChangeText={setNama} placeholder="Raka" maxLength={40} autoComplete="name" /> : null}
         <Isian label="Nama acara" value={judul} onChangeText={setJudul} placeholder="Bukber Alumni SMA" maxLength={80} fokus={!judul} />
 
-        <View accessibilityRole="none">
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Label>Tanggal yang ditawarkan</Label>
-            <T style={{ fontFamily: F.teks8, fontSize: 12, color: W.ungu }}>
-              {memilihAkhir ? 'Ketuk tanggal akhir' : `${jumlahHari} hari`}
-            </T>
-          </View>
-          <View style={{ flexDirection: 'row', marginBottom: 6 }}>
-            {HARI_KOLOM.map((l, i) => (
-              <T key={i} style={{ flex: 1, textAlign: 'center', fontFamily: F.teks8, fontSize: 10, color: i === 6 ? W.merah : W.redup }}>
-                {l}
-              </T>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
-            {kalender.map((t, i) => {
-              const lewat = t < hari0;
-              const dalam = t >= mulai && t <= selesai;
-              const kol = i % 7;
-              const awal = t === mulai || (dalam && kol === 0);
-              const akhir = t === selesai || (dalam && kol === 6);
-              const merah = tanggalMerah(t);
-              const blnBaru = tglAngka(t) === 1;
-              return (
-                <Pressable
-                  key={t}
-                  disabled={lewat}
-                  onPress={() => ketuk(t)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: dalam, disabled: lewat }}
-                  accessibilityLabel={`${tglAngka(t)} ${namaBulan(t, true)}`}
-                  style={{ width: `${100 / 7}%`, height: 38 }}
-                >
-                  <View
-                    style={{
-                      flex: 1,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: dalam ? W.ungu : 'transparent',
-                      borderTopLeftRadius: !dalam || awal ? 12 : 0,
-                      borderBottomLeftRadius: !dalam || awal ? 12 : 0,
-                      borderTopRightRadius: !dalam || akhir ? 12 : 0,
-                      borderBottomRightRadius: !dalam || akhir ? 12 : 0,
-                    }}
-                  >
-                    <T
-                      style={{
-                        fontFamily: F.ramping9,
-                        fontSize: 17,
-                        opacity: lewat ? 0.35 : 1,
-                        color: dalam ? (merah ? W.merahMuda : W.putih) : merah ? W.merah : W.redup2,
-                      }}
-                    >
-                      {tglAngka(t)}
-                    </T>
-                    {blnBaru ? (
-                      <T style={{ position: 'absolute', top: 1, fontFamily: F.teks8, fontSize: 7.5, color: dalam ? W.lilaTeks : W.redup }}>
-                        {namaBulan(t).toUpperCase()}
-                      </T>
-                    ) : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+        <View>
+          <Label style={{ marginBottom: 8 }}>Tanggal yang ditawarkan</Label>
+          <KalenderRentang
+            hariIni={hari0}
+            mulai={mulai}
+            selesai={selesai}
+            maksHari={MAKS_HARI}
+            ubah={(m, s) => {
+              setMulai(m);
+              setSelesai(s);
+            }}
+          />
         </View>
 
         <View>
           <Label style={{ marginBottom: 8 }}>Lama kumpul</Label>
-          <Segmen opsi={[1, 2, 3, 4].map((h) => ({ v: h, label: h + ' jam' }))} nilai={durasi} ubah={setDurasi} />
+          <Segmen
+            opsi={[1, 2, 3, 4].map((h) => ({ v: h, label: h + ' jam' }))}
+            nilai={durasi}
+            ubah={(h) => {
+              setDurasi(h);
+              // Rentang jam harus muat minimal satu kali durasi acara.
+              setJam((j) => {
+                let jamMulai = j.jamMulai;
+                const maksSelesai = Math.floor((24 * 60 - j.menit) / 60);
+                if (jamMulai + h > maksSelesai) jamMulai = maksSelesai - h;
+                return { ...j, jamMulai, jamSelesai: Math.min(maksSelesai, Math.max(j.jamSelesai, jamMulai + h)) };
+              });
+            }}
+          />
         </View>
 
         <View>
           <Label style={{ marginBottom: 8 }}>Jam yang ditawarkan</Label>
-          <Segmen opsi={PRESET_JAM.map((p) => ({ v: p.v, label: p.label }))} nilai={preset} ubah={setPreset} />
+          <PilihJam nilai={jam} ubah={setJam} durasiJam={durasi} zonaMenit={zona} />
         </View>
 
         <Isian label="Lokasi" catatan="boleh nanti" value={lokasi} onChangeText={setLokasi} placeholder="Warung Kopi Klotok, Kaliurang" maxLength={120} />

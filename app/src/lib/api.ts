@@ -67,6 +67,8 @@ export interface IsiAcara {
   durasi_menit: number;
   jam_mulai: number;
   jam_selesai: number;
+  /** 0/15/30/45 — tidak ada di acara versi awal (berarti 0). */
+  menit_mulai?: number;
   zona_menit: number;
   status: 'pemilihan' | 'terkunci';
   waktu_final: string | null;
@@ -156,7 +158,7 @@ async function waktuEvent(): Promise<number> {
 
 function kedaluwarsa(a: IsiAcara): number {
   const batas = a.waktu_final
-    ? new Date(slotKeUtc(a.waktu_final, a.zona_menit)).getTime() + (ARSIP_HARI * 24 * 60 + a.durasi_menit) * 60000
+    ? new Date(slotKeUtc(a.waktu_final, a.zona_menit, a.menit_mulai ?? 0)).getTime() + (ARSIP_HARI * 24 * 60 + a.durasi_menit) * 60000
     : new Date(slotKeUtc(tambahHari(a.tanggal_selesai, ARSIP_HARI + 1) + 'T00', a.zona_menit)).getTime();
   return Math.floor(batas / 1000);
 }
@@ -234,7 +236,7 @@ function susun(kode: string, events: Event[], ikatan: Ikatan | null): Keadaan | 
 
 function statusAcara(a: IsiAcara): StatusAcara {
   if (a.status === 'terkunci' && a.waktu_final) {
-    const akhir = new Date(slotKeUtc(a.waktu_final, a.zona_menit)).getTime() + a.durasi_menit * 60000;
+    const akhir = new Date(slotKeUtc(a.waktu_final, a.zona_menit, a.menit_mulai ?? 0)).getTime() + a.durasi_menit * 60000;
     if (akhir < Date.now()) return 'selesai';
   }
   return a.status;
@@ -251,6 +253,7 @@ function keAcaraPublik(k: Keadaan): AcaraPublik {
     durasi_menit: a.durasi_menit,
     jam_mulai: a.jam_mulai,
     jam_selesai: a.jam_selesai,
+    menit_mulai: a.menit_mulai ?? 0,
     zona_menit: a.zona_menit,
     status: statusAcara(a),
     waktu_final: a.waktu_final,
@@ -378,6 +381,7 @@ export interface InputAcara {
   durasi_menit: number;
   jam_mulai: number;
   jam_selesai: number;
+  menit_mulai: number;
 }
 
 export const api = {
@@ -392,7 +396,14 @@ export const api = {
     if (rentang < 0 || rentang >= MAKS_HARI) throw new GalatApi(`Rentang tanggal 1–${MAKS_HARI} hari.`, 400);
     if (selisihHari(hariIni(zona), b.tanggal_mulai) < -1) throw new GalatApi('Tanggal mulai sudah lewat.', 400);
     if (![60, 120, 180, 240].includes(b.durasi_menit)) throw new GalatApi('Durasi harus 1–4 jam.', 400);
-    if (b.jam_mulai < 0 || b.jam_selesai > 24 || b.jam_selesai - b.jam_mulai < durasiJam(b.durasi_menit))
+    if (![0, 15, 30, 45].includes(b.menit_mulai)) throw new GalatApi('Menit harus 00, 15, 30, atau 45.', 400);
+    if (
+      !Number.isInteger(b.jam_mulai) ||
+      !Number.isInteger(b.jam_selesai) ||
+      b.jam_mulai < 0 ||
+      b.jam_selesai * 60 + b.menit_mulai > 24 * 60 ||
+      b.jam_selesai - b.jam_mulai < durasiJam(b.durasi_menit)
+    )
       throw new GalatApi('Rentang jam tidak valid.', 400);
 
     // Pastikan kode belum dipakai acara lain.
@@ -414,6 +425,7 @@ export const api = {
       durasi_menit: b.durasi_menit,
       jam_mulai: b.jam_mulai,
       jam_selesai: b.jam_selesai,
+      menit_mulai: b.menit_mulai,
       zona_menit: zona,
       status: 'pemilihan',
       waktu_final: null,
@@ -447,6 +459,7 @@ export const api = {
         status: statusAcara(k.acara),
         waktu_final: k.acara.waktu_final,
         durasi_menit: k.acara.durasi_menit,
+        menit_mulai: k.acara.menit_mulai ?? 0,
         total: ps.length,
         terisi: ps.filter(([, p]) => p.status_hadir !== null).length,
         datang: ps.filter(([, p]) => p.status_hadir === 'datang').length,

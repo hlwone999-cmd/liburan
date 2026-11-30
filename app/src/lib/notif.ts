@@ -14,7 +14,7 @@ import * as Notifications from 'expo-notifications';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { router } from 'expo-router';
-import { HARI_SINGKAT, hariKe, labelJam, pecahSlot, slotKeUtc, tglAngka, namaBulan, type DetailAcara } from '@shared';
+import { HARI_SINGKAT, hariKe, labelJam, namaZona, pecahSlot, slotKeUtc, tglAngka, namaBulan, type DetailAcara } from '@shared';
 import { api } from './api';
 import { semuaIkatan } from './identitas';
 import { baca, tulis } from './simpan';
@@ -62,8 +62,8 @@ async function jadwalkan(d: DetailAcara) {
   for (const id of ['h1', 'j2']) await Notifications.cancelScheduledNotificationAsync(`jadiin-${kode}-${id}`).catch(() => undefined);
   if (a.status !== 'terkunci' || !a.waktu_final) return;
   if (d.saya?.status_hadir === 'belum_bisa') return;
-  const mulai = new Date(slotKeUtc(a.waktu_final, a.zona_menit)).getTime();
-  const isi = `${labelJam(a.waktu_final, a.durasi_menit)}${a.lokasi ? ' · ' + a.lokasi : ''}`;
+  const mulai = new Date(slotKeUtc(a.waktu_final, a.zona_menit, a.menit_mulai)).getTime();
+  const isi = `${labelJam(a.waktu_final, a.durasi_menit, a.menit_mulai)} ${namaZona(a.zona_menit)}${a.lokasi ? ' · ' + a.lokasi : ''}`;
   const rencana = [
     { id: 'h1', t: mulai - 24 * 3600000, judul: `Besok: ${a.judul}` },
     { id: 'j2', t: mulai - 2 * 3600000, judul: `2 jam lagi: ${a.judul}` },
@@ -106,7 +106,7 @@ export async function sinkron(): Promise<void> {
       if (lama) {
         if (a.status === 'terkunci' && a.waktu_final && lama.waktu_final !== a.waktu_final && !d.pengelola) {
           const t = pecahSlot(a.waktu_final).tanggal;
-          await kabari(`Jadi! ${a.judul}`, `${HARI_SINGKAT[hariKe(t)]} ${tglAngka(t)} ${namaBulan(t)} · ${labelJam(a.waktu_final, a.durasi_menit)}`, {
+          await kabari(`Jadi! ${a.judul}`, `${HARI_SINGKAT[hariKe(t)]} ${tglAngka(t)} ${namaBulan(t)} · ${labelJam(a.waktu_final, a.durasi_menit, a.menit_mulai)} ${namaZona(a.zona_menit)}`, {
             ...data,
             layar: 'siapa',
           });

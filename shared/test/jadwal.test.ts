@@ -59,3 +59,16 @@ describe('format', () => {
     expect(validTanggal('2026-02-30')).toBe(false);
   });
 });
+
+describe('menit mulai', () => {
+  it('label & UTC dengan menit', async () => {
+    const { jamLabel, labelJam, slotKeUtc, namaZona } = await import('../src');
+    expect(jamLabel(11, 30)).toBe('11.30');
+    expect(jamLabel(23, 45)).toBe('23.45');
+    expect(labelJam('2026-12-19T11', 120, 30)).toBe('11.30–13.30');
+    expect(slotKeUtc('2026-12-19T11', 420, 30)).toBe('2026-12-19T04:30:00.000Z');
+    expect(namaZona(420)).toBe('WIB');
+    expect(namaZona(480)).toBe('WITA');
+    expect(namaZona(540)).toBe('WIT');
+  });
+});

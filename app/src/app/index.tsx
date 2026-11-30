@@ -102,7 +102,7 @@ function KartuAcara({ a }: { a: RingkasanAcara }) {
             {a.judul}
           </T>
           <T numberOfLines={1} style={{ fontSize: 12, color: W.redup }}>
-            {labelJam(a.waktu_final, a.durasi_menit).split('–')[0]}
+            {labelJam(a.waktu_final, a.durasi_menit, a.menit_mulai).split('–')[0]}
             {a.lokasi ? ' · ' + a.lokasi : ''} · {a.datang} datang
           </T>
         </View>

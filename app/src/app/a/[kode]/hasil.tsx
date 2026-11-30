@@ -61,12 +61,12 @@ export default function Hasil() {
   if (a.waktu_final) {
     atas = a.status === 'selesai' ? 'SUDAH SELESAI' : 'WAKTU ACARA · DIKUNCI';
     tanggal = tglPanjang(pecahSlot(a.waktu_final).tanggal);
-    jam = labelJam(a.waktu_final, a.durasi_menit);
+    jam = labelJam(a.waktu_final, a.durasi_menit, a.menit_mulai);
   } else if (sorot) {
     const v = hitung(sorot);
     atas = pilihan ? `PILIHANMU · ${v} DARI ${data.terisi} BISA` : v >= data.terisi ? 'SEMUA YANG MENGISI BISA' : `PALING BANYAK BISA · ${v} DARI ${data.terisi}`;
     tanggal = tglPanjang(pecahSlot(sorot).tanggal);
-    jam = labelJam(sorot, a.durasi_menit);
+    jam = labelJam(sorot, a.durasi_menit, a.menit_mulai);
   } else {
     atas = sudahIsi === 0 ? 'BELUM ADA YANG MENGISI' : 'BELUM ADA JAM YANG PAS';
   }
@@ -240,6 +240,7 @@ export default function Hasil() {
           hari={hariTampil}
           jamMulai={a.jam_mulai}
           jamSelesai={a.jam_selesai}
+          menit={a.menit_mulai}
           hitungan={data.hitungan}
           total={data.terisi}
           durasiMenit={a.durasi_menit}
@@ -274,7 +275,7 @@ export default function Hasil() {
           <View style={{ backgroundColor: W.latar, borderRadius: 18, padding: 14, gap: 6 }}>
             <T style={{ fontFamily: F.teks8, fontSize: 16 }}>{tglPanjang(pecahSlot(sorot).tanggal)}</T>
             <View style={{ alignSelf: 'flex-start', backgroundColor: W.stabilo, borderRadius: 8, paddingVertical: 2, paddingHorizontal: 8 }}>
-              <T style={{ fontFamily: F.ramping9, fontSize: 22 }}>{labelJam(sorot, a.durasi_menit)}</T>
+              <T style={{ fontFamily: F.ramping9, fontSize: 22 }}>{labelJam(sorot, a.durasi_menit, a.menit_mulai)}</T>
             </View>
             <T style={{ fontSize: 13, color: W.redup }}>
               {hitung(sorot)} dari {data.terisi} orang bisa. Semua peserta dapat notifikasi dan pengingat H-1 serta 2 jam sebelumnya.

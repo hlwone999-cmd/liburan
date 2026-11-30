@@ -115,7 +115,7 @@ export default function Siapa() {
             <T style={{ fontFamily: F.teks8, fontSize: 11, letterSpacing: 0.8, color: W.lilaRedup }}>{keterangan}</T>
             {waktu ? (
               <View style={{ alignSelf: 'flex-start', backgroundColor: W.stabilo, borderRadius: 9, paddingVertical: 2, paddingHorizontal: 8 }}>
-                <T style={{ fontFamily: F.ramping9, fontSize: 32, lineHeight: 34 }}>{labelJam(waktu, a.durasi_menit)}</T>
+                <T style={{ fontFamily: F.ramping9, fontSize: 32, lineHeight: 34 }}>{labelJam(waktu, a.durasi_menit, a.menit_mulai)}</T>
               </View>
             ) : (
               <T style={{ fontFamily: F.teks7, fontSize: 14, color: W.putih }}>Menunggu teman mengisi jam.</T>

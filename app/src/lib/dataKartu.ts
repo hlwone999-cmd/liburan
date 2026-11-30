@@ -32,7 +32,7 @@ export function dataKartu(d: DetailAcara): DataKartu | null {
     angka: String(tglAngka(tanggal)),
     hari: HARI_PANJANG[hariKe(tanggal)],
     bulanTahun: BULAN_PANJANG[Number(tanggal.slice(5, 7)) - 1] + ' ' + tanggal.slice(0, 4),
-    jam: labelJam(a.waktu_final, a.durasi_menit),
+    jam: labelJam(a.waktu_final, a.durasi_menit, a.menit_mulai),
     judul: a.judul,
     lokasi: a.lokasi,
     wajah: [...datang, ...mungkin].map((p) => p.nama),

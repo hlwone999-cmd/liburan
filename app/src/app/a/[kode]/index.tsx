@@ -3,7 +3,7 @@ import { Linking, Platform, TextInput, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { labelJam, labelRentang, pecahSlot, HARI_SINGKAT, hariKe, tglAngka, namaBulan } from '@shared';
+import { labelJam, labelRentang, jamLabel, namaZona, pecahSlot, HARI_SINGKAT, hariKe, tglAngka, namaBulan } from '@shared';
 import { F, W, diWeb } from '@/lib/tema';
 import { api } from '@/lib/api';
 import { ambilNama, simpanIkatan, simpanNama } from '@/lib/identitas';
@@ -87,12 +87,12 @@ export default function Gabung() {
           k: 'Waktu acara (sudah dikunci)',
           v: (() => {
             const t = pecahSlot(a.waktu_final!).tanggal;
-            return `${HARI_SINGKAT[hariKe(t)]} ${tglAngka(t)} ${namaBulan(t)} · ${labelJam(a.waktu_final!, a.durasi_menit)}`;
+            return `${HARI_SINGKAT[hariKe(t)]} ${tglAngka(t)} ${namaBulan(t)} · ${labelJam(a.waktu_final!, a.durasi_menit, a.menit_mulai)} ${namaZona(a.zona_menit)}`;
           })(),
           ikon: 'kalender',
         }
       : { k: 'Pilih jam di', v: labelRentang(a.tanggal_mulai, a.tanggal_selesai), ikon: 'kalender' },
-    { k: 'Lama kumpul', v: `${Math.round(a.durasi_menit / 60)} jam`, ikon: 'jam' },
+    { k: 'Lama kumpul', v: `${Math.round(a.durasi_menit / 60)} jam · antara ${jamLabel(a.jam_mulai, a.menit_mulai)}–${jamLabel(a.jam_selesai, a.menit_mulai)} ${namaZona(a.zona_menit)}`, ikon: 'jam' },
     ...(a.lokasi ? [{ k: 'Lokasi', v: a.lokasi, ikon: 'lokasi' }] : []),
   ];
 
